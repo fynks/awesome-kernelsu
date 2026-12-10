@@ -44,7 +44,7 @@
 - **Module configuration store**: modules read and write persistent or per-boot key-value settings through `ksud module config`.
 - **Late-load mode**: the kernel module can be loaded after boot instead of at init, for use cases that need the stock boot path.
 - **Native module blacklist**: other kernel modules can be blocked at boot from the Manager.
-- **ADB root**: an optional `adb root` shell, optionally restricted to live adb sessions with `shell_su_adb_only`.
+- **ADB root**: an `adb root` shell, optionally limited to live adb sessions via `shell_su_adb_only`.
 - **SELinux hide**: optional kernel-side hiding of the SELinux mode and attribute state.
 - **Magica jailbreak mode**: root escalation on a boot that comes up with permissive SELinux.
 - **x86_64 support**: LKM builds for x86_64 cover emulators, WSA, Waydroid, and ChromeOS containers.
@@ -80,7 +80,7 @@
 
 ## Installation Modes
 
-Two installation modes are documented. The official recommendation: **LKM for phones, GKI for emulators, WSA, and Waydroid.**
+Official recommendation: **LKM for phones, GKI for emulators, WSA, and Waydroid.**
 
 ### LKM (Loadable Kernel Module)
 
@@ -97,7 +97,7 @@ Loads KernelSU as a kernel module instead of replacing the kernel.
 Replaces the device kernel with a generic image.
 
 - Works on any device with a matching KMI, with or without official firmware.
-- The option for Knox-locked Samsung devices, where LKM cannot run.
+- The only route on Knox-locked Samsung devices, where LKM cannot run.
 
 > [!NOTE]
 > Since the 3.0 line, official KernelSU no longer publishes GKI images. The build guide is archival and [Ylarod/ddk](https://github.com/Ylarod/ddk) is the recommended way to produce an LKM. Forks (KernelSU-Next, SukiSU Nova, BakaSU) and community builders still ship GKI images.
@@ -122,12 +122,12 @@ Replaces the device kernel with a generic image.
 
 ## Metamodules
 
-A **metamodule** provides the module *mounting* infrastructure. Since the 3.0 line, official KernelSU does not mount modules itself. It runs the active metamodule's `metamount.sh` and lets the metamodule decide how a module's `system/` directory reaches the filesystem.
+A **metamodule** provides the module *mounting* infrastructure. Since the 3.0 line, official KernelSU does not mount modules itself: it runs the active metamodule's `metamount.sh` and leaves the rest to the metamodule.
 
 > [!IMPORTANT]
 > A metamodule is required only for modules that ship a `system/` directory. Script-only, `sepolicy.rule`, and `system.prop` modules work without one. Only one metamodule can be active at a time.
 
-The metamodule hooks are shared: official KernelSU, KernelSU-Next, SukiSU Nova (formerly SukiSU Ultra), BakaSU, YukiSU, and FinaSU all run the same `metainstall.sh` / `metamount.sh` / `metauninstall.sh` scripts, so a metamodule ZIP is largely portable between them. The difference is what the fork adds on top. SukiSU Nova and FinaSU bundle a mount engine of their own, while KernelSU-Next stays metamodule-first and adds SUSFS loading and preinit around it.
+Official KernelSU, KernelSU-Next, SukiSU Nova (formerly SukiSU Ultra), BakaSU, YukiSU, and FinaSU all run the same `metainstall.sh` / `metamount.sh` / `metauninstall.sh` scripts, so a metamodule ZIP works across them. What differs is what each fork adds: SukiSU Nova and FinaSU bundle a mount engine of their own, while KernelSU-Next stays metamodule-first and adds SUSFS loading and preinit around it.
 
 <img src="./media/metamodule-flow.svg" alt="A module's system directory is read by the metamodule at boot, which routes it to OverlayFS, Magic Mount, or VFS injection, then applies it to the live filesystem" width="760">
 
@@ -149,7 +149,7 @@ The metamodule hooks are shared: official KernelSU, KernelSU-Next, SukiSU Nova (
 > `NoMount` and `meta-hybrid_mount` both hijack inode operations and register different key types, so they cannot coexist on one kernel: `hybrid_mount` refuses to install into a tree that already integrates NoMount. Pick one.
 
 > [!TIP]
-> Unsure which engine you need? A mountless metamodule (NoMount) avoids the I/O overhead of OverlayFS entirely; Magic Mount is the safest match for modules ported from Magisk. When in doubt, `meta-hybrid_mount` routes per module and falls back automatically.
+> Which engine? NoMount avoids OverlayFS I/O overhead entirely; Magic Mount matches modules ported from Magisk; `meta-hybrid_mount` picks per module and falls back on its own.
 
 ### Installing a metamodule
 
@@ -245,7 +245,7 @@ Then compare the details:
 <summary><b>View details</b></summary>
 
 - **Kernel support:** 4.4 in LTS mode, 4.19–5.4 with the driver built in, and GKI 5.10 upward; released LKM artifacts cover Android 12 / 5.10 through Android 17 / 6.18.
-- **Mounting:** metamodule-based, like upstream. The prebuilt SUSFS `.ko` files and the module preinit runner are what this fork adds at boot.
+- **Mounting:** metamodule-based, like upstream; this fork adds prebuilt SUSFS `.ko` files and a module preinit runner at boot.
 - **SUSFS:** ships `susfs_guard_lkm.ko` per KMI, with KPROBES hiding controls in the Manager.
 - **Manager:** module backup and restore, SU allowlist backup, bulk install, auto-updates, hide-hosts via app-profile unmount, spoofed-package Manager builds, native kernel-module blocking, `shell_su_adb_only`.
 - **Architectures:** `arm64-v8a` and `x86_64`.
@@ -264,7 +264,7 @@ Then compare the details:
 [![Docs](https://img.shields.io/badge/Docs-sukisu.org-green?style=flat-square)](https://sukisu.org/)
 [![Telegram](https://img.shields.io/badge/Telegram-SukiKSU-blue?style=flat-square&logo=telegram)](https://t.me/Sukiksu)
 
-> Formerly **SukiSU Ultra**. Renamed by the same maintainers, with development continuing under the new name. The variant with KPM, a bundled mount engine, and the deepest legacy device coverage.
+> Renamed from **SukiSU Ultra** by the same maintainers. Ships KPM, a bundled mount engine, and the deepest legacy device coverage.
 
 <details>
 <summary><b>View details</b></summary>
@@ -320,8 +320,8 @@ Then compare the details:
 <details>
 <summary><b>View details</b></summary>
 
-- **Scope:** ARM64 GKI 2.0 in LKM mode only. The project deliberately dropped built-in `CONFIG_KSU=y` kernels and keeps a narrow target. The Manager needs Android 12+.
-- **Userspace:** `ksud`, `ksuinit`, and `su` are rewritten in C++ rather than wrapping upstream binaries, so behaviour can differ from other forks in ways worth reporting here first.
+- **Scope:** ARM64 GKI 2.0 in LKM mode only. The project deliberately dropped built-in `CONFIG_KSU=y` kernels and keeps the target narrow. The Manager needs Android 12+.
+- **Userspace:** `ksud`, `ksuinit`, and `su` are rewritten in C++ rather than wrapping upstream binaries, so behaviour can differ from other forks.
 - **Zygisk:** [YukiZygisk](https://github.com/Rouyashiki/YukiZygisk) is built in and managed from the Manager, and it also ships as a standalone module for other kernels.
 - **Hiding:** Kasumi hide rules with a documented userspace API, configurable `su` paths, and `uname` spoofing done by editing `uts_ns` rather than rebuilding the kernel.
 - **Extras:** Lua plugins with their own configuration and repositories, module preinit and hot-install support, `init.rc` injection, and an ImgPatch ramdisk editor.
@@ -383,7 +383,7 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 - **Hook:** scope-minimised hook with a manual-hook path for old kernels.
 - **Manager:** spoofed-package builds alongside the normal APK, and compatibility with several other managers' kernels.
 - **Architectures:** `arm64-v8a`, `armeabi-v7a`, `x86_64`.
-- **Pace:** releases use `-legacy` tags, and the trunk periodically freezes for rebases onto upstream. The manager build number in the release name is the reliable signal. Check the releases page and the Telegram feed rather than the default-branch commit date.
+- **Pace:** releases carry `-legacy` tags and the trunk freezes periodically for rebases onto upstream. Watch the releases page and Telegram feed; the manager build number in the release name is the signal, not the commit date.
 - **Extra:** a companion [kernel_patches](https://github.com/rksuorg/kernel_patches) repository with the recommended patches.
 
 **Resources:** [Manager APK](https://github.com/rksuorg/KernelSU/releases) · [Update channel](https://t.me/rsukrnlsu)
@@ -396,14 +396,14 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 [![Release](https://img.shields.io/github/v/release/backslashxx/KernelSU?style=flat-square)](https://github.com/backslashxx/KernelSU/releases)
 [![Stars](https://img.shields.io/github/stars/backslashxx/KernelSU?style=flat-square)](https://github.com/backslashxx/KernelSU)
 
-> An upstream-compliant driver for old kernels, run as a patch workshop on staging branches.
+> An upstream-compliant driver for old kernels, developed on staging branches.
 
 <details>
 <summary><b>View details</b></summary>
 
 - **Kernel support:** an upstream-compliant driver for Linux 3.0 to 5.4+, which is why so many non-GKI kernel trees pull from it.
 - **Architectures:** `arm64-v8a` and `armeabi-v7a`.
-- **Workflow:** the maintainer develops on per-topic `archive/*` branches and merges what proves out, so the release tags are the stable surface and the branches are the lab.
+- **Workflow:** development happens on per-topic `archive/*` branches; only what proves out gets merged. Release tags are the stable surface.
 - **Contribution upstream:** several kernel fixes in official KernelSU came from here: syscall wiring, `throne_tracker` deadlocks, and the batched symbol resolver.
 
 **Resources:** [Manager APK](https://github.com/backslashxx/KernelSU/releases) · [Test and debug toolkit](https://github.com/backslashxx/ksu_toolkit)
@@ -462,7 +462,7 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 <summary><b>View details</b></summary>
 
 - **Kernel support:** GKI 5.10 through 6.18, one `kernelsu.ko` per KMI; below 5.10 it uses the KernelPatch route.
-- **Manager:** a "root / SELinux / SUSFS / TEE / daemon / LKM / UAPI" checklist condensed into one score with per-item evidence, a radial quick menu, colour and glass themes, and module backup to a tar that restores into `modules_update` so a bad restore is undone by not rebooting.
+- **Manager:** a "root / SELinux / SUSFS / TEE / daemon / LKM / UAPI" checklist condensed into one score with per-item evidence, a radial quick menu, colour and glass themes, and module backup to a tar that restores into `modules_update` — skip the reboot to undo a bad restore.
 - **TEE:** a built-in Tricky Store–style engine with one-tap keybox refresh.
 - **Caveat:** young project, small user base, and a Manager that departs from upstream. Read its issue tracker before trusting it with a daily driver.
 
@@ -479,11 +479,11 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 
 Module and tool listings now live in [Awesome Android Root](https://awesome-android-root.xyz/apps-and-modules/), the sibling list that covers apps and modules for Magisk, KernelSU, APatch, and LSPosed by use case.
 
-The [official registry](https://modules.kernelsu.org/) remains the source for reviewed KernelSU modules, and [developers.kernelsu.org](https://developers.kernelsu.org/docs/) keeps the module development docs.
+The [official registry](https://modules.kernelsu.org/) remains the source for reviewed KernelSU modules, and [developers.kernelsu.org](https://developers.kernelsu.org/docs/) hosts the module development docs.
 
 ### Root hiding and attestation
 
-Root hiding and attestation coverage moved to [Root hiding and Play Integrity](https://github.com/awesome-android-root/awesome-android-root/blob/main/docs/apps-and-modules/root-management.md#root-hiding--play-integrity).
+Coverage moved to [Root hiding and Play Integrity](https://github.com/awesome-android-root/awesome-android-root/blob/main/docs/apps-and-modules/root-management.md#root-hiding--play-integrity).
 
 ### Kernel-side tooling
 
@@ -743,7 +743,7 @@ dmesg | grep -i error
 1. Restrict root per app with app profiles.
 2. Install a hiding stack: SUSFS (LKM or patched kernel) plus Zygisk Assistant.
 3. Check the verdict with a Play Integrity tester rather than assuming.
-4. Remember that hardware attestation cannot be spoofed by any module.
+4. Hardware attestation cannot be spoofed by any module.
 
 ```bash
 # 1. Install the hiding modules
@@ -822,17 +822,17 @@ echo "Logs collected in: $LOGDIR"
 <details open>
 <summary><b>What is a metamodule and why do I need one?</b></summary>
 
-Since the 3.0 line, the built-in module mounting system was removed and a metamodule provides the mounting infrastructure instead.
+Since the 3.0 line, the built-in mounting system was removed; a metamodule provides it instead.
 
 **Why the change**
 
 - **Less to detect**: KernelSU itself performs no mounts, so it exposes fewer signatures.
-- **Choice**: the mounting strategy becomes a module you can replace.
+- **Choice**: the mounting strategy becomes a swappable module.
 - **Stability**: the core stays stable while mount implementations evolve.
 
 **Quick start**
 
-1. Download a metamodule ZIP: `meta-hybrid_mount` is listed in the [official registry](https://modules.kernelsu.org/), and the OverlayFS forks are linked above.
+1. Download a metamodule ZIP. `meta-hybrid_mount` is in the [official registry](https://modules.kernelsu.org/); the OverlayFS forks are linked above.
 2. Install it from the Manager → Modules.
 3. Reboot.
 
@@ -911,7 +911,7 @@ KernelSU does not support Magisk's `.replace` mechanism. Delete a file with `mkn
 <details>
 <summary><b>Will KernelSU break OTA updates?</b></summary>
 
-Usually not. The system partition is untouched, and in LKM mode the Manager can install to the inactive slot before you reboot. A major Android upgrade sometimes needs a re-patch. Keep a backup of the patched image.
+Usually not. The system partition stays untouched, and in LKM mode the Manager can install to the inactive slot before you reboot. A major Android upgrade may need a re-patch, so keep a backup of the patched image.
 
 </details>
 
@@ -971,7 +971,7 @@ Fresh 3.0+ installs need a metamodule before any of them mount.
 <details>
 <summary><b>My modules stopped working after updating to 3.0+</b></summary>
 
-Install a metamodule. The 3.0 release notes call it out explicitly: after upgrading, modules have to be reinstalled once a metamodule is present. See [Metamodules](#metamodules).
+Install a metamodule. The 3.0 release notes call this out: reinstall your modules once one is present. See [Metamodules](#metamodules).
 
 </details>
 
@@ -1014,7 +1014,7 @@ KPM (Kernel Patch Module) runs code in kernel space with inline hooks and syscal
 <details>
 <summary><b>Do I need to keep the kernel and Manager versions in sync?</b></summary>
 
-Yes. The kernel and the Manager share an interface version, and a mismatched pair produces warnings and unstable behaviour. The Manager in the official release page matches the kernel in the same release.
+Yes. The kernel and the Manager share an interface version; a mismatched pair produces warnings and unstable behaviour. Take the Manager from the same release as your kernel.
 
 </details>
 
@@ -1073,11 +1073,9 @@ Contributions are welcome: new tools, maintained device kernels, and documentati
 
 Rooting and kernel modification can void warranties, brick devices, and expose security vulnerabilities. This list is provided for **educational and informational purposes only**. You assume all risks.
 
-KernelSU and its derivatives are independent, community-driven projects. They are not affiliated with or endorsed by Google, Android, or any device manufacturer.
-
 ### Legal and safety information
 
-**Educational purpose only.** Users are solely responsible for understanding and complying with local laws, following device warranty terms, maintaining device security, and understanding the consequences of modifying a device.
+**Educational purpose only.** Users are responsible for complying with local law, device warranty terms, and the consequences of modifying a device.
 
 **No warranty or liability.** Contributors and maintainers are **not liable** for device damage or bricking, data loss or corruption, warranty violations, legal consequences, or security vulnerabilities.
 
@@ -1090,22 +1088,22 @@ KernelSU and its derivatives are independent, community-driven projects. They ar
 
 | Action | Why it matters |
 |---|---|
-| **Create complete backups** | Essential for recovery |
-| **Read the documentation thoroughly** | Understand before acting |
-| **Test on a device you can replace** | Avoid daily-driver risk |
-| **Keep stock firmware** | Emergency recovery option |
-| **Check device-specific issues** | Know your device's limits |
-| **Understand the security implications** | Protect your data |
+| **Back up first** | The stock image is your only way back |
+| **Read before you act** | Know what a step changes |
+| **Test on a replaceable device** | Never risk the daily driver |
+| **Keep stock firmware** | Recovery when nothing else works |
+| **Check device-specific notes** | Every device has its own traps |
+| **Know the security trade-off** | Root changes your threat model |
 
 **Never do**
 
 | Action | Risk |
 |---|---|
-| **Proceed without backups** | Irreversible data loss |
-| **Grant root to untrusted apps** | Security compromise |
+| **Skip backups** | Data loss you cannot undo |
+| **Root untrusted apps** | Full system access for them |
 | **Install unknown modules** | Malware or instability |
-| **Ignore security warnings** | Serious vulnerabilities |
-| **Modify without understanding** | System damage |
+| **Ignore security warnings** | Known holes left open |
+| **Change what you do not understand** | A bricked device |
 
 </details><br>
 
@@ -1124,7 +1122,7 @@ KernelSU and its derivatives are independent, community-driven projects. They ar
 
 ## Acknowledgments
 
-**Special thanks to everyone who made KernelSU possible.**
+Thanks to everyone who made KernelSU possible.
 
 **Project creators**
 
