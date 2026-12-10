@@ -1,6 +1,6 @@
 # Contributing to Awesome KernelSU
 
-Thank you for your interest in contributing to Awesome KernelSU! This guide will help you understand how to contribute effectively to this curated list.
+New tools, maintained device kernels, forks, metamodules, and documentation fixes are all welcome. This page covers what we take, what we don't, and how to send it.
 
 ## Table of Contents
 
@@ -12,90 +12,80 @@ Thank you for your interest in contributing to Awesome KernelSU! This guide will
 
 ## Contributing Guidelines
 
-### What Can You Contribute?
+### What to contribute
 
-- **Official Resources**: New official KernelSU tools, documentation, or announcements
-- **KernelSU Derivatives**: Forks like KernelSU-Next, SukiSU Nova, BakaSU, RKSU, or new derivatives
-- **Metamodules**: Mounting implementations for the metamodule system
-- **Tools**: Development tools, builders, or utilities related to KernelSU
-- **Documentation**: Tutorials, guides, or educational content
-- **Community Resources**: Forums, communities, or discussion platforms
-- **Related Projects**: Projects that complement or work with KernelSU
+- **Official resources**: new KernelSU tools, documentation, or announcements
+- **Derivatives**: forks such as KernelSU-Next, SukiSU Nova, BakaSU, and RKSU
+- **Metamodules**: mounting implementations for the metamodule system
+- **Tools**: development tools, builders, or utilities for KernelSU
+- **Documentation**: tutorials, guides, and educational content
+- **Community resources**: forums, group chats, and discussion platforms
+- **Related projects**: anything that works with KernelSU
 
-### What We Don't Accept
+### What we don't accept
 
-- **Outdated Projects**: Resources not updated in the last 6 months
-- **Malicious Content**: Anything that could harm users or devices
-- **Commercial Promotions**: Pure advertising without educational value
-- **Duplicate Entries**: Resources already listed in the same section
-- **Broken Links**: Non-functional or redirecting links
-- **Low-Quality Resources**: Poorly documented or unreliable projects
+- **Dead projects**: nothing updated in the last 6 months
+- **Malware**: anything that could harm users or devices
+- **Ads**: pure promotion with no educational value
+- **Duplicates**: already listed in the same section
+- **Broken links**: dead or redirecting URLs
+- **Low-effort entries**: poorly documented or unreliable projects
 
 ## Resource Quality Standards
 
-### Required Information
+Each entry needs:
 
-Each entry should include:
+1. **A descriptive name**
+2. **A working link** to the official source
+3. **A one-line description** of what it does
+4. **Activity signals** where they apply: stars, downloads, release cadence
 
-1. **Clear Title**: Descriptive name of the resource
-2. **Working Link**: Direct link to the official source
-3. **Brief Description**: Concise explanation of what it does
-4. **Relevance Indicators**: Stars, downloads, or activity metrics where applicable
+### Format
 
-### Format Standards
-
-#### Basic Format
 ```markdown
 - [**Resource Name**](https://github.com/user/repo) - Clear description of what it does
 ```
 
-#### Versions
+### Versions
 
-Do not hardcode a version number in prose. A version badge from [shields.io](https://shields.io) tracks the release on its own:
+Do not hardcode a version number in prose. A [shields.io](https://shields.io) release badge tracks it on its own:
 
 ```markdown
 [![Release](https://img.shields.io/github/v/release/user/repo?style=flat-square)](https://github.com/user/repo/releases)
 ```
 
-Use `github/v/pre-release` for projects that only tag pre-releases, and `github/last-commit` for projects that publish no releases at all. Historical references such as "since the 3.0 line" are fine, because they describe when something changed rather than what is current.
+Use `github/v/pre-release` for projects that only tag pre-releases, and `github/last-commit` for projects with no releases at all. Historical references such as "since the 3.0 line" are fine — they date a change, not a current version.
 
-### Link Preferences
+### Link order
 
-1. **Primary**: Official GitHub repository
-2. **Secondary**: Official project website
-3. **Tertiary**: Official documentation
-4. **Last Resort**: Trusted community mirrors
+1. Official GitHub repository
+2. Official project website
+3. Official documentation
+4. Trusted community mirrors, as a last resort
 
 ## How to Submit
 
-### Step 1: Fork the Repository
+### 1. Fork and branch
 
 ```bash
 git clone https://github.com/your-username/awesome-kernelsu.git
 cd awesome-kernelsu
-```
-
-### Step 2: Create a Branch
-
-```bash
 git checkout -b add-new-resource
 ```
 
-### Step 3: Make Your Changes
+### 2. Add your entry
 
-1. Find the appropriate section in `README.md`
-2. Add your resource following the format standards
-3. Maintain alphabetical order within subsections
-4. Ensure all links work and point to official sources
+1. Find the right section in `README.md`.
+2. Follow the format above and keep subsections in alphabetical order.
+3. Confirm the link points at an official source.
 
-### Step 4: Test Your Changes
+### 3. Test it
 
-- Check all links are functional
-- Verify formatting is consistent
-- Ensure descriptions are accurate and helpful
-- Test that the resource actually works with KernelSU
+- Open every link you touched.
+- Check the description matches what the project does.
+- Install it and confirm it works with KernelSU.
 
-### Step 5: Submit Pull Request
+### 4. Open the PR
 
 ```bash
 git add README.md
@@ -103,95 +93,44 @@ git commit -m "Add [Resource Name] to [Section Name]"
 git push origin add-new-resource
 ```
 
-Create a pull request with:
-- **Clear Title**: "Add [Resource Name] to [Section]"
-- **Description**: Explain why this resource is valuable
-- **Testing**: Confirm you've tested the resource
-- **Quality**: Verify it meets our standards
+Title it `Add [Resource Name] to [Section]`. In the description, say what the resource does, why it belongs on the list, and how you tested it.
 
 ## Review Process
 
-### What We Check
+We check that the resource works, is maintained and documented, adds something the list does not already cover, and follows the format above.
 
-1. **Functionality**: Does the resource work as described?
-2. **Quality**: Is it well-maintained and documented?
-3. **Relevance**: Does it provide value to KernelSU users?
-4. **Uniqueness**: Is it already covered by existing entries?
-5. **Standards**: Does it follow our formatting guidelines?
-
-### Review Timeline
-
-- **Initial Review**: Within 48 hours
-- **Feedback**: If changes needed, expect detailed feedback
-- **Approval**: Once all criteria are met
-- **Merge**: Usually within 24 hours of approval
-
-### Possible Outcomes
-
-- **Approved**: Resource meets all standards
-- **Needs Changes**: Minor adjustments required
-- **Rejected**: Doesn't meet quality standards
-- **Deferred**: Good resource, wrong timing
+- **First review**: within 48 hours
+- **Changes requested**: expect specific feedback
+- **Merge**: usually within 24 hours of approval
 
 ## Maintenance
 
-### Keeping Resources Current
+We sweep the list for dead links, abandoned projects, stale descriptions, and sections worth splitting.
 
-We regularly review all resources for:
+Release badges mean a new version needs no edit. What does need one is a status change: a project renamed, archived, or replaced by a successor.
 
-- **Link Health**: Ensuring all links remain functional
-- **Project Activity**: Removing abandoned or outdated resources
-- **Information Accuracy**: Updating descriptions and metrics
-- **New Categories**: Adding sections for emerging trends
+Found a broken link, an outdated entry, or a missing resource? [Open an issue](https://github.com/fynks/awesome-kernelsu/issues) or send a PR.
 
-Version numbers are handled by the badges, so a release does not require an edit. What does need an edit is a change in status: a project that is renamed, archived, or replaced by a successor.
+### Keeping it current
 
-### Reporting Issues
-
-If you find:
-- Broken links
-- Outdated information  
-- Inappropriate content
-- Missing important resources
-
-Please [open an issue](https://github.com/fynks/awesome-kernelsu/issues) or submit a pull request.
-
-### Community Maintenance
-
-Help us keep this list valuable by:
-
-1. **Monitoring**: Watch for changes in listed projects
-2. **Updating**: Submit PRs to update outdated information
-3. **Suggesting**: Recommend new high-quality resources
-4. **Quality Control**: Report low-quality or problematic entries
+1. Watch the projects you rely on and PR fixes when they change.
+2. Suggest high-quality resources the list is missing.
+3. Report entries that have gone stale or low-quality.
 
 ## Special Considerations
 
-### KernelSU Derivatives
+### Derivatives
 
-When adding derivatives:
-- Clearly explain differences from main KernelSU
-- Include compatibility information
-- Note any unique features or limitations
-- Verify active development and community support
+When adding a fork, say how it differs from official KernelSU, which kernels and installation modes it supports, and what it does that upstream does not. Confirm it is actively developed.
 
 ### Documentation
 
-For tutorials and guides:
-- Ensure accuracy and current best practices
-- Verify compatibility with latest KernelSU versions
-- Include difficulty level (beginner/advanced)
-- Check that instructions are complete and clear
+Guides must match current KernelSU behaviour, say who they are for (beginner or advanced), and carry complete steps.
 
 ## Questions?
 
-If you have questions about contributing:
-
-1. Check existing [issues](https://github.com/fynks/awesome-kernelsu/issues)
-2. Review similar pull requests
-3. Ask in the [KernelSU community](https://t.me/KernelSU_group)
-4. Open a new issue for clarification
+Check the [issues](https://github.com/fynks/awesome-kernelsu/issues) first, then past PRs, then ask in the [KernelSU group](https://t.me/KernelSU_group). Open a new issue for anything unresolved.
 
 ---
 
-Thanks for helping keep this list accurate.
+Thanks for keeping the list accurate.
