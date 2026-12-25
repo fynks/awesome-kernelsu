@@ -127,7 +127,7 @@ A **metamodule** provides the module *mounting* infrastructure. Since the 3.0 li
 > [!IMPORTANT]
 > A metamodule is required only for modules that ship a `system/` directory. Script-only, `sepolicy.rule`, and `system.prop` modules work without one. Only one metamodule can be active at a time.
 
-Official KernelSU, KernelSU-Next, SukiSU Nova (formerly SukiSU Ultra), BakaSU, YukiSU, and FinaSU all run the same `metainstall.sh` / `metamount.sh` / `metauninstall.sh` scripts, so a metamodule ZIP works across them. What differs is what each fork adds: SukiSU Nova and FinaSU bundle a mount engine of their own, while KernelSU-Next stays metamodule-first and adds SUSFS loading and preinit around it.
+Official KernelSU, KernelSU-Next, SukiSU Nova (formerly SukiSU Ultra), BakaSU, YukiSU, and FinaSU all run the same `metainstall.sh` / `metamount.sh` / `metauninstall.sh` scripts, so a metamodule ZIP works across them. What differs is what each fork adds: SukiSU Nova and FinaSU bundle a mount engine of their own, while KernelSU-Next stays metamodule-first and adds SUSFS loading and preinit around it. KazeSU accepts a metamodule as one provider inside its built-in KazeMount engine.
 
 <img src="./media/metamodule-flow.svg" alt="A module's system directory is read by the metamodule at boot, which routes it to OverlayFS, Magic Mount, or VFS injection, then applies it to the live filesystem" width="760">
 
@@ -138,13 +138,14 @@ Official KernelSU, KernelSU-Next, SukiSU Nova (formerly SukiSU Ultra), BakaSU, Y
 | Metamodule | Mounting | Requirements | Notes |
 |---|---|---|---|
 | [**meta-hybrid_mount**](https://github.com/Hybrid-Mount/meta-hybrid_mount) | OverlayFS + Magic Mount | OverlayFS-capable kernel; an ext4 staging partition is used | Listed in the [official registry](https://modules.kernelsu.org/). Picks the engine per module and per path, with automatic fallback. |
-| [**mountify**](https://github.com/backslashxx/mountify) | OverlayFS | OverlayFS-capable kernel | Global mount mode, works with Magisk and APatch too. |
+| [**Kagami Mount Lab**](https://github.com/tr1ckyv2/Kagami-mount-lab) | Kasumi VFS + OverlayFS + Magic Mount | ARM64 GKI; Kasumi VFS needs a compatible kernel or LKM, with OverlayFS and Magic Mount as fallbacks | Kagami fork built on the Kasumi VFS engine, with built-in hosts blocking, configuration checkpoints and rollback, diagnostics, and a WebUI. Young project; read its docs and release notes before replacing a working setup. |
 | [**meta-magic_mount-rs**](https://github.com/Tools-cx-app/meta-magic_mount-rs) | Magic Mount | None beyond a supported KernelSU build | Rust rewrite of the Magic Mount metamodule, based on MKSU. |
-| [**meta-magic_mount**](https://github.com/backslashxx/meta-magic_mount) | Magic Mount | None beyond a supported KernelSU build | Original Magic Mount metamodule, for modules that need Magisk-identical mounts. |
 | [**NoMount**](https://github.com/maxsteeel/nomount) | VFS injection | Kernel must allow inode-operation interception; the bundled LKM covers most GKI kernels without a custom kernel | Mountless: paths are redirected in the VFS instead of mounted, so nothing reaches the mount table. Works with KernelSU and APatch, ships a WebUI and an `nm` CLI. |
 | [**NoMount Suite**](https://github.com/Bouteillepleine/NoMount-Suite) | VFS injection | Engine built into the kernel (`CONFIG_NOMOUNT=y`), or the bundled LKM on stock GKI android12-5.10 to android17-6.18 | Mountless rewrite of NoMount: nothing reaches the mount table. Works with KernelSU forks and Magisk, with a WebUI, built-in detection checks and a bootloop guard. |
 | [**Meta-Overlayfsx**](https://github.com/RipperHybrid/Meta-Overlayfsx) | OverlayFS | OverlayFS-capable kernel; slow storage adds I/O overhead | Continuation of the original `meta-overlayfs` with a WebUI and a live mount inspector. |
 | [**MyOverlayFs**](https://github.com/MySU-org/meta-overlayfs) | OverlayFS | OverlayFS-capable kernel; writes to an ext4 image, with a repair pass on boot | Another continuation of the original `meta-overlayfs`. |
+
+The original `mountify` and `meta-magic_mount` repositories were deleted upstream, so neither is listed here. `meta-magic_mount-rs` above is the maintained Magic Mount metamodule.
 
 > [!WARNING]
 > `NoMount` and `meta-hybrid_mount` both hijack inode operations and register different key types, so they cannot coexist on one kernel: `hybrid_mount` refuses to install into a tree that already integrates NoMount. Pick one.
@@ -177,10 +178,11 @@ Start from your situation:
 |---|---|
 | Stock-ish GKI phone, firmware updates matter | Official KernelSU, LKM mode |
 | Kernel outside 5.10–6.18, or you want SUSFS without rebuilding | KernelSU-Next |
-| You need KPM modules, or a kernel below 4.14 | SukiSU Nova |
+| You need KPM modules, a selectable mount engine, or a kernel below 4.14 | SukiSU Nova or KazeSU |
 | You want the official Manager on a non-upstream kernel, or manual hooks down to 3.4 | BakaSU |
-| You want Zygisk bundled with the Manager | SukiSU Nova, YukiSU, or FinaSU |
-| You maintain kernels down to 3.x and need arm32 too | RKSU or xxKSU |
+| You want Zygisk bundled with the Manager | SukiSU Nova, KazeSU, YukiSU, or FinaSU |
+| You maintain kernels down to 3.x and need arm32 too | RKSU or RexxSU |
+| Samsung phone where RKP or DEFEX blocks the stock LKM | Samsung KernelSU (diabl0w) |
 | Knox-locked Samsung, or an emulator image | GKI mode, from a fork or a community builder |
 
 Then compare the details:
@@ -190,14 +192,16 @@ Then compare the details:
 | **Official KernelSU** | GKI 2.0 (5.10+), LKM to Android 17 / 6.18 | Metamodule | No | No | App profiles, module config, `adb root`, Magica, SELinux hide, preinit runner | Stability and OTA survival |
 | **KernelSU-Next** | Non-GKI 4.4–5.4, GKI 5.10+, LKM to 6.18 | Metamodule | No | No | Module/allowlist backup, prebuilt SUSFS LKM, module preinit, risk checks | Wide kernel range without compiling |
 | **SukiSU Nova** | Non-GKI 4.14+ (3.x with backports), GKI 5.10+ | Built-in | Yes | Yes, dynamic managers | SUSFS controls, NyaZygisk, theme store, kernel extension center | KPM and legacy devices |
+| **KazeSU** | GKI 5.10+, 4.14+ self-built (3.4+ with backports) | Built-in KazeMount, selectable providers incl. metamodule | Yes | Compat mode on other kernels | KazeZygisk, KPM, SUSFS controls, KazeGuard audit, KazeTune, theme store | KPM with mount engine choice in one Manager |
 | **BakaSU** | GKI 2.0, 3.4+ manual | Metamodule | No | Yes | Minimal hooks, built-in SUSFS management | Old kernels and a second Manager |
 | **YukiSU** | ARM64 GKI 2.0 only, LKM only | Metamodule, with built-in Kagami and external backends | No | Yes, dynamic managers | Built-in YukiZygisk, C++ userspace, SuperKey, Kasumi rules, UTS spoofing, Lua plugins | A self-contained Zygisk |
 | **FinaSU** | GKI 5.10+, 4.14+ manual | Built-in Folk-Mount, plus NoMount | No | No | FolkZygisk, Sui (Shizuku API), theme store | Customization |
 | **KOWSU** | GKI 2.0, 4.14+ manual | Metamodule | No | Yes | Material theming, many translations | Upstream look with a different theme |
 | **RKSU** | 4.4–6.18; 3.x only through community backports | Magic Mount | No | Yes | Spoofed Manager builds, arm32 target | Legacy non-GKI kernels |
-| **xxKSU** | 3.0–5.4+ upstream-compliant driver | Metamodule | No | No | arm64 and arm32, patch-focused staging branches | Maintaining an old kernel tree |
+| **RexxSU** | 3.0–5.4+ upstream-compliant driver | Metamodule | No | No | arm64 and arm32, per-topic staging branches, upstream rebases | Maintaining an old kernel tree |
 | **MKSU** (`5ec1cff`) | Follows the branch you build | Magic Mount | No | No | Where the Magic Mount API and the no-mount / no-tmpfs options came from | Reference for mount-avoidance work |
 | **SakiSU** | GKI 2.0 LKM, vendor_boot cleanup | Metamodule | No | Yes, dynamic manager | Runtime vermagic adaptation, vendor_boot module removal | vivo/iQOO devices |
+| **Samsung KernelSU (diabl0w)** | GKI 5.10–6.18 per KMI, LKM | Metamodule | No | No | Samsung DEFEX, RKP, and KDP handling in the kernel compat layer | Samsung kernels where the stock LKM is blocked |
 | **XECKernel Ultra** | GKI 5.10–6.18 per KMI | KernelPatch route below 5.10 | No | No | Built-in TEE engine, health score, module backup | An all-in-one manager |
 | **Wild KSU** | Archived | N/A | N/A | N/A | N/A | Historic reference only |
 
@@ -283,10 +287,33 @@ Then compare the details:
 
 </details>
 
+### KazeSU
+
+[![GitHub](https://img.shields.io/badge/GitHub-KazeSU-blue?logo=github&style=flat-square)](https://github.com/KazeSU/KazeSU)
+[![Release](https://img.shields.io/github/v/release/KazeSU/KazeSU?style=flat-square)](https://github.com/KazeSU/KazeSU/releases)
+[![Stars](https://img.shields.io/github/stars/KazeSU/KazeSU?style=flat-square)](https://github.com/KazeSU/KazeSU)
+[![Docs](https://img.shields.io/badge/Docs-kazesu.github.io-green?style=flat-square)](https://kazesu.github.io/)
+[![Telegram](https://img.shields.io/badge/Telegram-KazeKSU-blue?style=flat-square&logo=telegram)](https://t.me/KazeKSU)
+
+> A SukiSU Nova downstream with KPM, a built-in Zygisk, and a selectable mount engine in one Manager.
+
+<details>
+<summary><b>View details</b></summary>
+
+- **Kernel support:** GKI 5.10+ in LKM mode; manual hook for non-GKI; 4.14+ self-built, 3.4+ with backports.
+- **Mounting:** KazeMount with selectable providers (overlay, bind, kagami, metamodule, ZeroMount, NoMount).
+- **KPM and Zygisk:** `CONFIG_KPM=y`, built-in KazeZygisk, SUSFS management, kernel extension centre spoofing controls.
+- **Manager:** theme store, Miuix/Material 3, KazeGuard module audit, bootloop protection, KazeTune, hot install. Compat mode on third-party kernels.
+- **Architectures:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, `riscv64`. Only release APKs authenticate.
+
+**Resources:** [Manager APK](https://github.com/KazeSU/KazeSU/releases) · [Website](https://kazesu.github.io/) · [Documentation](https://kazesu.github.io/guide/install.html) · [Old kernel guide](https://github.com/KazeSU/KazeSU/blob/main/docs/old-kernels.md) · [Telegram](https://t.me/KazeKSU)
+
+</details>
+
 ### BakaSU
 
 [![GitHub](https://img.shields.io/badge/GitHub-Baka--SU%2FBakaSU-blue?logo=github&style=flat-square)](https://github.com/Baka-SU/BakaSU)
-[![Pre-release](https://img.shields.io/github/v/pre-release/Baka-SU/BakaSU?style=flat-square)](https://github.com/Baka-SU/BakaSU/releases)
+[![Release](https://img.shields.io/github/v/release/Baka-SU/BakaSU?style=flat-square)](https://github.com/Baka-SU/BakaSU/releases)
 [![Stars](https://img.shields.io/github/stars/Baka-SU/BakaSU?style=flat-square)](https://github.com/Baka-SU/BakaSU)
 [![Docs](https://img.shields.io/badge/Docs-bakasu.org-green?style=flat-square)](https://bakasu.org/)
 [![Telegram](https://img.shields.io/badge/Telegram-BakaSU-blue?style=flat-square&logo=telegram)](https://t.me/BAKASU_grp)
@@ -302,7 +329,6 @@ Then compare the details:
 - **Kernel support:** GKI 2.0 (5.10+); older kernels down to 3.4 with a manual build.
 - **SUSFS:** built-in management, with the SUSFS backport limited to kernel 4.3+.
 - **Architectures:** `arm64-v8a`, `armeabi-v7a`, `x86_64`.
-- **Releases:** tagged as pre-releases, so watch the releases page rather than the "latest release" badge.
 
 **Resources:** [Manager APK](https://github.com/Baka-SU/BakaSU/releases) · [Website](https://bakasu.org/) · [Telegram group](https://t.me/BAKASU_grp) · [Telegram channel](https://t.me/BakaSU_Grp)
 
@@ -391,23 +417,25 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 
 </details>
 
-### xxKSU
+### RexxSU (xxKSU continuation)
 
-[![GitHub](https://img.shields.io/badge/GitHub-backslashxx%2FKernelSU-blue?logo=github&style=flat-square)](https://github.com/backslashxx/KernelSU)
-[![Release](https://img.shields.io/github/v/release/backslashxx/KernelSU?style=flat-square)](https://github.com/backslashxx/KernelSU/releases)
-[![Stars](https://img.shields.io/github/stars/backslashxx/KernelSU?style=flat-square)](https://github.com/backslashxx/KernelSU)
+[![GitHub](https://img.shields.io/badge/GitHub-RexxSU%2FKernelSU-blue?logo=github&style=flat-square)](https://github.com/RexxSU/KernelSU)
+[![Release](https://img.shields.io/github/v/release/RexxSU/KernelSU?style=flat-square)](https://github.com/RexxSU/KernelSU/releases)
+[![Stars](https://img.shields.io/github/stars/RexxSU/KernelSU?style=flat-square)](https://github.com/RexxSU/KernelSU)
 
-> An upstream-compliant driver for old kernels, developed on staging branches.
+> The upstream-compliant old-kernel driver role that xxKSU filled, carried forward after the original repository was deleted.
 
 <details>
 <summary><b>View details</b></summary>
 
-- **Kernel support:** an upstream-compliant driver for Linux 3.0 to 5.4+, which is why so many non-GKI kernel trees pull from it.
-- **Architectures:** `arm64-v8a` and `armeabi-v7a`.
-- **Workflow:** development happens on per-topic `archive/*` branches; only what proves out gets merged. Release tags are the stable surface.
-- **Contribution upstream:** several kernel fixes in official KernelSU came from here: syscall wiring, `throne_tracker` deadlocks, and the batched symbol resolver.
+- **Status:** the original xxKSU repository (`backslashxx/KernelSU`) was deleted upstream, so its old links are dead. RexxSU continues the same driver line: rebased on upstream KernelSU releases, developed on per-topic `staging-*` branches, with only proven work merged.
+- **Kernel support:** an upstream-compliant driver for Linux 3.0 to 5.4+, which is why so many non-GKI kernel trees pull from this line.
+- **Architectures:** `arm64-v8a` and `armeabi-v7a`, including armv7 `ksud` builds in releases.
+- **Releases:** rebased on upstream, with per-KMI LKM builds alongside the Manager. The release badge above tracks the current build.
+- **Contribution upstream:** the xxKSU line upstreamed several kernel fixes to official KernelSU: syscall wiring, `throne_tracker` deadlocks, and the batched symbol resolver.
+- **Backup:** [Najip/xxKSU](https://github.com/Najip/xxKSU) keeps an unmodified backup of the deleted xxKSU tree for reference. Treat it as an archive, not the maintained line.
 
-**Resources:** [Manager APK](https://github.com/backslashxx/KernelSU/releases) · [Test and debug toolkit](https://github.com/backslashxx/ksu_toolkit)
+**Resources:** [Manager APK](https://github.com/RexxSU/KernelSU/releases) · [Issue tracker](https://github.com/RexxSU/KernelSU/issues) · [xxKSU backup (Najip/xxKSU)](https://github.com/Najip/xxKSU)
 
 </details>
 
@@ -448,7 +476,27 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 - **Upstream:** no promise of automatic sync. Changes from ReSukiSU are audited before being pulled in.
 - **Upgrade path:** releases carry a `-sakisu` suffix. Earlier CI-signed builds used a different certificate, so they cannot be upgraded in place. The Manager has to be reinstalled and re-trusted first.
 
-**Resources:** [Releases](https://github.com/XingChenRS/SakiSU/releases) · [Project site](https://resukisu.github.io)
+**Resources:** [Releases](https://github.com/XingChenRS/SakiSU/releases) · [Project site](https://resukisu.org/)
+
+</details>
+
+### Samsung KernelSU (diabl0w)
+
+[![GitHub](https://img.shields.io/badge/GitHub-diabl0w%2FKernelSU-blue?logo=github&style=flat-square)](https://github.com/diabl0w/KernelSU)
+[![Release](https://img.shields.io/github/v/release/diabl0w/KernelSU?style=flat-square)](https://github.com/diabl0w/KernelSU/releases)
+[![Stars](https://img.shields.io/github/stars/diabl0w/KernelSU?style=flat-square)](https://github.com/diabl0w/KernelSU)
+
+> Upstream KernelSU with Samsung DEFEX, RKP, and KDP jailbreak handling in the kernel compat layer.
+
+<details>
+<summary><b>View details</b></summary>
+
+- **Samsung handling:** `kernel/compat/` carries the jailbreak, KDP, RKP, and DEFEX work, including PAC and BTI instruction matching and RKP bulk write handling. This is the part stock LKM builds lack on protected Samsung kernels.
+- **Kernel support:** GKI LKM builds per KMI, covering Android 12 / 5.10 through Android 17 / 6.18 in releases.
+- **Mounting:** metamodule-based, following upstream. Releases ship the upstream Manager, `ksud`, and `ksuinit` alongside the per-KMI modules.
+- **Docs:** the README follows upstream, so the Samsung specifics live in `kernel/compat/`, the commit history, and the release notes. Read those before using it on a daily driver.
+
+**Resources:** [Releases](https://github.com/diabl0w/KernelSU/releases)
 
 </details>
 
@@ -463,7 +511,7 @@ No tagged releases. The Manager APK comes from the project's build channel. Kern
 <summary><b>View details</b></summary>
 
 - **Kernel support:** GKI 5.10 through 6.18, one `kernelsu.ko` per KMI; below 5.10 it uses the KernelPatch route.
-- **Manager:** a "root / SELinux / SUSFS / TEE / daemon / LKM / UAPI" checklist condensed into one score with per-item evidence, a radial quick menu, colour and glass themes, and module backup to a tar that restores into `modules_update` — skip the reboot to undo a bad restore.
+- **Manager:** a "root / SELinux / SUSFS / TEE / daemon / LKM / UAPI" checklist condensed into one score with per-item evidence, a radial quick menu, colour and glass themes, and module backup to a tar that restores into `modules_update`, so a bad restore can be undone without a reboot.
 - **TEE:** a built-in Tricky Store–style engine with one-tap keybox refresh.
 - **Caveat:** young project, small user base, and a Manager that departs from upstream. Read its issue tracker before trusting it with a daily driver.
 
@@ -493,6 +541,7 @@ Coverage moved to [Root hiding and Play Integrity](https://github.com/awesome-an
 - [**KernelFlasher**](https://github.com/fatalcoder524/KernelFlasher): the maintained fork of the archived Kernel Flasher app, for flashing, backing up, and restoring kernels on device.
 - [**KSUPatcher**](https://github.com/AkuaTech/ksupatcher): on-device boot image patching for KernelSU and KernelSU-Next, including inactive-slot installs for OTA survival.
 - [**Ylarod/ddk**](https://github.com/Ylarod/ddk): kernel driver development kit, the recommended way to build an LKM for a custom kernel.
+- [**susfs4ksu-for-lkm**](https://github.com/inforcqb/susfs4ksu-for-lkm): SUSFS ported to a loadable kernel module for GKI devices, loaded through `ksud` or as a KernelSU module ZIP that picks the `.ko` matching the device kernel. Gives stock GKI kernels SUSFS without rebuilding the kernel.
 - [**AnyKernel3**](https://github.com/osm0sis/AnyKernel3): packaging and flashing for kernel ZIPs.
 - [**kernel_build_action**](https://github.com/dabao1955/kernel_build_action): GitHub Actions workflow that builds a kernel with KernelSU in CI.
 - [**KernelSU_Action**](https://github.com/xiaoleGun/KernelSU_Action): another CI action for integrating KernelSU into a kernel tree.
@@ -515,6 +564,7 @@ Prebuilt kernels save you from compiling. **Verify the exact model, Android vers
 | [WildKernels OnePlus](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS) | OnePlus | KernelSU + SUSFS | [![Release](https://img.shields.io/github/v/release/WildKernels/OnePlus_KernelSU_SUSFS?style=flat-square)](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS/releases) |
 | [WildKernels Samsung](https://github.com/WildKernels/Samsung_KernelSU_SUSFS) | Samsung | KernelSU + SUSFS | [![Release](https://img.shields.io/github/v/release/WildKernels/Samsung_KernelSU_SUSFS?style=flat-square)](https://github.com/WildKernels/Samsung_KernelSU_SUSFS/releases) |
 | [WildKernels Sultan](https://github.com/WildKernels/Sultan_KernelSU_SUSFS) | Google Pixel | Sultan base + SUSFS | [![Release](https://img.shields.io/github/v/release/WildKernels/Sultan_KernelSU_SUSFS?style=flat-square)](https://github.com/WildKernels/Sultan_KernelSU_SUSFS/releases) |
+| [zzh20188/GKI_KernelSU_SUSFS](https://github.com/zzh20188/GKI_KernelSU_SUSFS) | Any GKI 2.0 device | CI-built GKI kernels with a choice of KernelSU variants plus SUSFS, optional NoMount kernel integration, and network enhancements | [![Pre-release](https://img.shields.io/github/v/pre-release/zzh20188/GKI_KernelSU_SUSFS?style=flat-square)](https://github.com/zzh20188/GKI_KernelSU_SUSFS/releases) |
 | [Action-Build](https://github.com/Numbersf/Action-Build) | OnePlus, QCOM and MTK | CI builds for SukiSU Nova, KernelSU, KernelSU-Next, BakaSU, and FinaSU | [![Release](https://img.shields.io/github/v/release/Numbersf/Action-Build?style=flat-square)](https://github.com/Numbersf/Action-Build/releases) |
 | [NonGKI_Kernel_Build_2nd](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd) | Non-GKI devices | Non-GKI kernels with KSU and SUSFS | [![Release](https://img.shields.io/github/v/release/JackA1ltman/NonGKI_Kernel_Build_2nd?style=flat-square)](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd/releases) |
 | [GKID-Kernels](https://github.com/ahmed-alnassif/GKID-Kernels) | GKI 2.0 | KernelSU or BakaSU + SUSFS, with a baseband guard | [![Release](https://img.shields.io/github/v/release/ahmed-alnassif/GKID-Kernels?style=flat-square)](https://github.com/ahmed-alnassif/GKID-Kernels/releases) |
@@ -534,7 +584,7 @@ Prebuilt kernels save you from compiling. **Verify the exact model, Android vers
 ## Building from Source
 
 - **Official KernelSU:** build an LKM with [Ylarod/ddk](https://github.com/Ylarod/ddk). The GKI and non-GKI build guides are archival: [How to build](https://kernelsu.org/guide/how-to-build.html) · [Integrate for non-GKI](https://kernelsu.org/guide/how-to-integrate-for-non-gki.html).
-- **Forks** (KernelSU-Next, SukiSU Nova, BakaSU, RKSU, xxKSU) still support direct kernel integration. See each repository's `kernel/setup.sh`.
+- **Forks** (KernelSU-Next, SukiSU Nova, KazeSU, BakaSU, RKSU, RexxSU) still support direct kernel integration. See each repository's `kernel/setup.sh`.
 - **Packaging and CI:** [AnyKernel3](https://github.com/osm0sis/AnyKernel3) · [kernel_build_action](https://github.com/dabao1955/kernel_build_action) · [KernelSU_Action](https://github.com/xiaoleGun/KernelSU_Action).
 - **Vendor kernel sources:** [Google](https://android.googlesource.com/kernel/) · [Xiaomi](https://github.com/MiCode/Xiaomi_Kernel_OpenSource) · [OnePlus](https://github.com/OnePlusOSS) · [Motorola](https://github.com/MotorolaMobilityLLC) · [Samsung](https://opensource.samsung.com).
 - **Writing a module:** [Module guide](https://kernelsu.org/guide/module.html) · [WebUI](https://kernelsu.org/guide/module-webui.html) · [configuration API](https://kernelsu.org/guide/module-config.html) · [Difference with Magisk](https://kernelsu.org/guide/difference-with-magisk.html).
@@ -559,6 +609,7 @@ Prebuilt kernels save you from compiling. **Verify the exact model, Android vers
 - [@KernelSU](https://t.me/KernelSU): official announcements channel.
 - [@KernelSU_group](https://t.me/KernelSU_group): official community group.
 - [@Sukiksu](https://t.me/Sukiksu): SukiSU Nova channel.
+- [@KazeKSU](https://t.me/KazeKSU): KazeSU group.
 - [@BAKASU_grp](https://t.me/BAKASU_grp): BakaSU group (the former ReSukiSU group).
 - [@YukiSU](https://t.me/YukiSU): YukiSU contact channel.
 - [@ksunext](https://t.me/ksunext): KernelSU-Next community group.
@@ -872,10 +923,11 @@ Official releases no longer ship GKI images, so a GKI install comes from a fork 
 
 - **GKI device, modern phone, stability first** → official KernelSU
 - **Kernel outside 5.10–6.18, or you want SUSFS without rebuilding** → KernelSU-Next
-- **KPM modules, or a very old kernel** → SukiSU Nova
+- **KPM modules, a selectable mount engine, or a very old kernel** → SukiSU Nova or KazeSU
 - **Manual hooks down to 3.4, or a second Manager** → BakaSU
-- **Kernel down to 3.x with arm32 targets** → RKSU or xxKSU
-- **Bundled Zygisk** → SukiSU Nova, YukiSU, or FinaSU
+- **Kernel down to 3.x with arm32 targets** → RKSU or RexxSU
+- **Samsung RKP or DEFEX blocks the stock LKM** → Samsung KernelSU (diabl0w)
+- **Bundled Zygisk** → SukiSU Nova, KazeSU, YukiSU, or FinaSU
 
 See [KernelSU Variants](#kernelsu-variants).
 
@@ -1135,10 +1187,12 @@ Thanks to everyone who made KernelSU possible.
 
 - **KernelSU-Next**: wider kernel coverage, module backup, prebuilt SUSFS loaders.
 - **SukiSU Nova**: KPM integration, legacy device support, and the deepest Manager feature set.
-- **RKSU, xxKSU, and MKSU**: the non-GKI work and the Magic Mount API that the other forks build on.
+- **KazeSU**: SukiSU Nova lineage fork with KPM, built-in Zygisk, and selectable mount backends.
+- **RKSU, RexxSU, and MKSU**: the non-GKI work and the Magic Mount API that the other forks build on. RexxSU carries the driver line that xxKSU maintained before its repository was deleted.
 - **BakaSU**: minimal hooks and multi-manager support.
 - **YukiSU and FinaSU**: bundled Zygisk engines and a different Manager direction.
 - **KOWSU**: Material theming and translation coverage on top of upstream.
+- **Samsung KernelSU (diabl0w)**: Samsung DEFEX, RKP, and KDP handling on an upstream base.
 - **WildKernels**: the device kernel projects that continue after Wild KSU was archived.
 
 **Community contributors**
