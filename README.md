@@ -300,15 +300,11 @@ Then compare the details:
 <details>
 <summary><b>View details</b></summary>
 
-- **Lineage:** built on SukiSU Nova, so it follows the KernelSU to SukiSU-Ultra line and then evolves independently. Compatibility is based on its own testing, not the official KernelSU support scope.
-- **Kernel support:** GKI 2.0 (5.10+) out of the box in LKM mode; manual-hook builds for non-GKI 5.10+; 4.14 and up needs a self-built kernel, with 3.4 to 3.18 covered through backports.
-- **KPM:** supported with `CONFIG_KPM=y`, on the KernelPatch foundation.
-- **Mounting:** KazeMount is the single mount engine, with the provider chosen in the Manager: overlay, bind, kagami, a metamodule (such as Hybrid Mount), ZeroMount, NoMount, or off. Changes apply at the next boot, or immediately with Run Now.
-- **Zygisk and hiding:** KazeZygisk is built in and SUSFS management is included. The kernel extension centre covers CPU and vvar spoofing, AVC log spoofing, version spoofing, and mount view hiding, and a stealth mode toggle quiets the Manager footprint.
-- **Manager:** theme store, dual Miuix and Material 3 Expressive interfaces, KazeGuard pre-install audit for module ZIPs (known malware signatures and destructive commands; extreme findings block the install, audit failures fail open), bootloop protection that disables modules after repeated incomplete boots, KazeTune kernel tuning, and hot install.
-- **Compat mode:** the Manager can run on a third-party KernelSU or SukiSU kernel when granted root there. Kernel-side features need a KazeSU kernel.
-- **Architectures:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, `riscv64`.
-- **Signing:** only the `-release.apk` from the releases page authenticates. Debug, PR, and CI builds use a different certificate and are rejected as unofficial by the kernel.
+- **Kernel support:** GKI 5.10+ in LKM mode; manual hook for non-GKI; 4.14+ self-built, 3.4+ with backports.
+- **Mounting:** KazeMount with selectable providers (overlay, bind, kagami, metamodule, ZeroMount, NoMount).
+- **KPM and Zygisk:** `CONFIG_KPM=y`, built-in KazeZygisk, SUSFS management, kernel extension centre spoofing controls.
+- **Manager:** theme store, Miuix/Material 3, KazeGuard module audit, bootloop protection, KazeTune, hot install. Compat mode on third-party kernels.
+- **Architectures:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, `riscv64`. Only release APKs authenticate.
 
 **Resources:** [Manager APK](https://github.com/KazeSU/KazeSU/releases) · [Website](https://kazesu.github.io/) · [Documentation](https://kazesu.github.io/guide/install.html) · [Old kernel guide](https://github.com/KazeSU/KazeSU/blob/main/docs/old-kernels.md) · [Telegram](https://t.me/KazeKSU)
 
